@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Save } from 'lucide-react';
 import { aboutService } from '../../services/api.service.js';
 import ImageUpload from '../../components/ui/ImageUpload.jsx';
+import MediaPicker from '../../components/ui/MediaPicker.jsx';
 import LoadingSpinner from '../../components/ui/LoadingSpinner.jsx';
 import useToast from '../../hooks/useToast.js';
 
@@ -79,6 +80,7 @@ export default function AdminAbout() {
         <div className="space-y-4">
           <div className="bg-white rounded-xl border border-gray-200 p-5">
             <ImageUpload value={form.imageUrl} onChange={file => { setImageFile(file); if (!file) setForm(p => ({ ...p, imageUrl: '' })); }} label="About image" />
+            <div className="mt-3"><MediaPicker value={form.imageUrl} onChange={(url) => { setForm(p => ({ ...p, imageUrl: url })); setImageFile(null); }} /></div>
             <label className="block text-sm font-medium text-gray-700 mt-4 mb-1">Or use an image URL</label>
             <input type="url" value={form.imageUrl} onChange={e => { setForm(p => ({ ...p, imageUrl: e.target.value })); setImageFile(null); }} placeholder="https://example.com/image.jpg" className={inputClass} />
           </div>

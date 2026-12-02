@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowLeft, Save } from 'lucide-react';
 import { productsService, categoriesService } from '../../services/api.service.js';
 import ImageUpload from '../../components/ui/ImageUpload.jsx';
+import MediaPicker from '../../components/ui/MediaPicker.jsx';
 import LoadingSpinner from '../../components/ui/LoadingSpinner.jsx';
 import useToast from '../../hooks/useToast.js';
 
@@ -418,6 +419,9 @@ export default function AdminProductForm() {
               onFileSelect={handleImageSelect}
               label="Upload product image"
             />
+            <div className="mt-3">
+              <MediaPicker value={imageUrl} onChange={(url) => { setImageUrl(url); setImagePreview(url); setImageFile(null); }} />
+            </div>
             <label className="block text-sm font-medium text-gray-700 mt-4 mb-1">Or paste image URL</label>
             <input type="url" value={imageUrl} onChange={e => { setImageUrl(e.target.value); setImagePreview(e.target.value); setImageFile(null); }} placeholder="https://example.com/product.jpg" className={inputClass} />
           </div>

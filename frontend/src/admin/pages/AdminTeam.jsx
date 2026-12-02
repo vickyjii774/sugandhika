@@ -4,6 +4,7 @@ import { teamService } from '../../services/api.service.js';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import ImageUpload from '../../components/ui/ImageUpload.jsx';
+import MediaPicker from '../../components/ui/MediaPicker.jsx';
 import LoadingSpinner from '../../components/ui/LoadingSpinner.jsx';
 import useToast from '../../hooks/useToast.js';
 
@@ -296,6 +297,7 @@ export default function AdminTeam() {
           <div className="sm:col-span-2">
             <label className="block text-sm font-medium text-gray-700 mb-2">Photo</label>
             <ImageUpload preview={photoPreview} onFileSelect={(f, p) => { setPhotoFile(f); setPhotoPreview(p || ''); if (f) setPhotoUrl(''); }} label="Upload photo" />
+            <div className="mt-3"><MediaPicker value={photoUrl} onChange={(url) => { setPhotoUrl(url); setPhotoPreview(url); setPhotoFile(null); }} /></div>
             <input type="url" value={photoUrl} onChange={e => { setPhotoUrl(e.target.value); setPhotoPreview(e.target.value); setPhotoFile(null); }} placeholder="Or paste photo URL (https://...)" className={inputClass + ' mt-3'} />
           </div>
         </div>

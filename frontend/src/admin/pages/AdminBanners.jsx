@@ -3,6 +3,7 @@ import { homepageService } from '../../services/api.service.js';
 import LoadingSpinner from '../../components/ui/LoadingSpinner.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import ImageUpload from '../../components/ui/ImageUpload.jsx';
+import MediaPicker from '../../components/ui/MediaPicker.jsx';
 import useToast from '../../hooks/useToast.js';
 import { Plus, Trash2, Eye, EyeOff, Pencil, X, Save } from 'lucide-react';
 
@@ -187,6 +188,7 @@ export default function AdminBanners() {
             <div>
               <label className={labelClass}>Background Image</label>
               <ImageUpload preview={imageUrl || editing?.imageUrl || ''} onFileSelect={(file, preview) => { setImageFile(file); if (file) setImageUrl(''); }} label="Upload banner image" />
+              <div className="mt-3"><MediaPicker value={imageUrl || editing?.imageUrl || ''} onChange={(url) => { setImageUrl(url); setImageFile(null); }} /></div>
               <input type="url" value={imageUrl} onChange={e => { setImageUrl(e.target.value); setImageFile(null); }} placeholder="Or paste image URL (https://...)" className={inputClass + ' mt-3'} />
             </div>
             <label className="flex items-center gap-2 cursor-pointer">
