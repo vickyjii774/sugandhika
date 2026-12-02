@@ -28,6 +28,7 @@ import AdminGallery from '../admin/pages/AdminGallery.jsx';
 import AdminFAQ from '../admin/pages/AdminFAQ.jsx';
 import AdminNavigation from '../admin/pages/AdminNavigation.jsx';
 import AdminSettings from '../admin/pages/AdminSettings.jsx';
+import AdminMediaLibrary from '../admin/pages/AdminMediaLibrary.jsx';
 import AdminBanners from '../admin/pages/AdminBanners.jsx';
 import AdminFeatures from '../admin/pages/AdminFeatures.jsx';
 import AdminRoute from '../admin/components/AdminRoute.jsx';
@@ -74,6 +75,7 @@ export default function AppRoutes() {
         <Route path="faq" element={<AdminFAQ />} />
         <Route path="navigation" element={<AdminNavigation />} />
         <Route path="settings" element={<AdminSettings />} />
+        <Route path="media" element={<AdminMediaLibrary />} />
       </Route>
 
       {/* 404 */}
