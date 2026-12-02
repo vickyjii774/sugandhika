@@ -22,7 +22,6 @@ import {
   galleryService,
   faqService,
   homepageService,
-  featuresService,
   aboutService,
 } from '../services/api.service.js';
 import ProductCard from '../components/products/ProductCard.jsx';
@@ -84,8 +83,26 @@ export default function HomePage() {
   });
 
   useEffect(() => {
-    homepageService.getAll().then((res) => { const data = res?.data || {}; setBanners(Array.isArray(data.banners) ? data.banners : []); setSectionVisibility(Object.fromEntries((data.sections || []).map(section => [section.sectionKey, section.isEnabled]))); }).catch(() => setBanners([]));
-    featuresService.getPublic().then((res) => { if (Array.isArray(res?.data) && res.data.length) setHomeFeatures(res.data.map(item => ({ icon: FEATURE_ICON_MAP[item.icon] || Leaf, title: item.title, desc: item.description, imageUrl: item.imageUrl }))); }).catch(() => {});
+    homepageService.getAll().then((res) => {
+      const data = res?.data || {};
+      setBanners(Array.isArray(data.banners) ? data.banners : []);
+      setSectionVisibility(
+        Object.fromEntries((data.sections || []).map((section) => [section.sectionKey, section.isEnabled]))
+      );
+
+      // The homepage endpoint already includes active features, so reuse that
+      // response instead of making a second request for the same page content.
+      if (Array.isArray(data.features) && data.features.length) {
+        setHomeFeatures(data.features.map((item) => ({
+          icon: FEATURE_ICON_MAP[item.icon] || Leaf,
+          title: item.title,
+          desc: item.description,
+          imageUrl: item.imageUrl,
+        })));
+      }
+    }).catch(() => {
+      setBanners([]);
+    });
     aboutService.get().then((res) => setAboutContent(res?.data?.content || res?.data || {})).catch(() => {});
 
     productsService
