@@ -83,7 +83,7 @@ export async function deleteMedia(req, res, next) {
       prisma.teamMember.count({ where: { imageUrl: asset.url } }),
       prisma.galleryAlbum.count({ where: { coverImageUrl: asset.url } }),
       prisma.galleryImage.count({ where: { url: asset.url } }),
-      prisma.seOSetting.count({ where: { ogImage: asset.url } }),
+      prisma.sEOSetting.count({ where: { ogImage: asset.url } }),
     ]);
     const usedCount = checks.reduce((sum, count) => sum + count, 0);
     if (usedCount > 0) {
