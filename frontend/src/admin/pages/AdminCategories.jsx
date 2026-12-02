@@ -4,6 +4,7 @@ import { categoriesService } from '../../services/api.service.js';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import ImageUpload from '../../components/ui/ImageUpload.jsx';
+import MediaPicker from '../../components/ui/MediaPicker.jsx';
 import LoadingSpinner from '../../components/ui/LoadingSpinner.jsx';
 import useToast from '../../hooks/useToast.js';
 
@@ -206,6 +207,7 @@ export default function AdminCategories() {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Image</label>
             <ImageUpload preview={imagePreview} onFileSelect={(f, p) => { setImageFile(f); setImagePreview(p || ''); if (f) setImageUrl(''); }} label="Upload category image" />
+            <div className="mt-3"><MediaPicker value={imageUrl} onChange={(url) => { setImageUrl(url); setImagePreview(url); setImageFile(null); }} /></div>
             <input type="url" value={imageUrl} onChange={e => { setImageUrl(e.target.value); setImagePreview(e.target.value); setImageFile(null); }} placeholder="Or paste image URL (https://...)" className={inputClass + ' mt-3'} />
           </div>
           <div className="flex justify-end gap-3 pt-2">
