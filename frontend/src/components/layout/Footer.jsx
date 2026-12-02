@@ -52,7 +52,7 @@ export default function Footer() {
     { label: 'YouTube', url: settings?.youtubeUrl, Icon: Youtube },
     { label: 'LinkedIn', url: settings?.linkedinUrl, Icon: Linkedin },
     { label: 'X / Twitter', url: settings?.twitterUrl, Icon: Twitter },
-  ].filter(item => typeof item.url === 'string' && /^https?:\\/\\//i.test(item.url.trim()));
+  ].filter(item => typeof item.url === 'string' && /^https?:[/][/]/i.test(item.url.trim()));
   return (
     <footer className="bg-brand-dark text-white">
    
