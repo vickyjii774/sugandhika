@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useState } from 'react';
-import { navigationService } from '../../services/api.service.js';
+import { navigationService, categoriesService } from '../../services/api.service.js';
 import { MapPin, Phone, Mail, Sparkles, Facebook, Instagram, Youtube, ArrowRight, Linkedin, Twitter, Music2 } from 'lucide-react';
 import { useSettings } from '../../hooks/useSettings.js';
 
@@ -8,18 +8,40 @@ const quickLinks = [
   { label: 'Home', to: '/' }, { label: 'About Us', to: '/about' }, { label: 'Products', to: '/products' },
   { label: 'Our Team', to: '/team' }, { label: 'Gallery', to: '/gallery' }, { label: 'FAQ', to: '/faq' }, { label: 'Contact Us', to: '/contact' },
 ];
-const productLinks = [
-  { label: 'Mosquito Killer Sticks', to: '/products?category=mosquito-killer-sticks' },
-  { label: 'Mosquito Powder', to: '/products?category=mosquito-powder' },
-  { label: 'Mosquito Liquid', to: '/products?category=mosquito-liquid' },
-  { label: 'Natural Air Freshener', to: '/products?category=natural-air-freshener' },
-  { label: 'Herbal Incense', to: '/products?category=herbal-incense' },
-  { label: 'Gift Packs', to: '/products?category=gift-packs' },
-];
 export default function Footer() {
   const { settings } = useSettings();
   const [links, setLinks] = useState(quickLinks);
-  useEffect(() => { navigationService.getPublic().then(res => { const items = Array.isArray(res?.data) ? res.data : []; if (items.length) setLinks(items.map(item => ({ label: item.label, to: item.url }))); }).catch(() => {}); }, []);
+  const [productCategories, setProductCategories] = useState([]);
+
+  useEffect(() => {
+    navigationService.getPublic().then(res => {
+      const items = Array.isArray(res?.data) ? res.data : [];
+      if (items.length) setLinks(items.map(item => ({ label: item.label, to: item.url })));
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    categoriesService.getAll()
+      .then(res => {
+        const items = Array.isArray(res?.data?.categories)
+          ? res.data.categories
+          : Array.isArray(res?.data) ? res.data : [];
+        if (!cancelled) {
+          setProductCategories(items.filter(category =>
+            category?.isPublished !== false &&
+            typeof category?.name === 'string' &&
+            typeof category?.slug === 'string' &&
+            Number(category?._count?.products ?? 0) > 0
+          ));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setProductCategories([]);
+      });
+    return () => { cancelled = true; };
+  }, []);
+
   const year = new Date().getFullYear();
   const phone = settings?.phone || '';
   const whatsapp = settings?.whatsapp || phone;
@@ -30,7 +52,7 @@ export default function Footer() {
     { label: 'YouTube', url: settings?.youtubeUrl, Icon: Youtube },
     { label: 'LinkedIn', url: settings?.linkedinUrl, Icon: Linkedin },
     { label: 'X / Twitter', url: settings?.twitterUrl, Icon: Twitter },
-  ].filter(item => typeof item.url === 'string' && /^https?:\/\//i.test(item.url.trim()));
+  ].filter(item => typeof item.url === 'string' && /^https?:\\/\\//i.test(item.url.trim()));
   return (
     <footer className="bg-brand-dark text-white">
    
@@ -88,7 +110,7 @@ export default function Footer() {
           {socialItems.length > 0 && <div className="flex flex-wrap gap-3 mt-5">{socialItems.map(({ label, url, Icon }) => <a key={label} href={url.trim()} target="_blank" rel="noopener noreferrer" aria-label={label} title={label} className="w-8 h-8 bg-white/10 rounded-lg flex items-center justify-center hover:bg-white/20 transition-colors"><Icon className="w-4 h-4" /></a>)}</div>}
         </div>
         <div><h4 className="text-xs sm:text-sm font-semibold uppercase tracking-wider mb-5">Quick Links</h4><ul className="space-y-2.5">{links.map(l => <li key={l.to}><Link to={l.to} onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="text-xs sm:text-sm text-white hover:text-white/40 flex items-center gap-1.5"><ArrowRight className="w-3 h-3 text-brand-light" />{l.label}</Link></li>)}</ul></div>
-        <div><h4 className="text-xs sm:text-sm font-semibold uppercase tracking-wider mb-5">Our Products</h4><ul className="space-y-2.5">{productLinks.map(l => <li key={l.to}><Link to={l.to} className="text-xs sm:text-sm text-white hover:text-white/40 flex items-center gap-1.5"><ArrowRight className="w-3 h-3 text-brand-light" />{l.label}</Link></li>)}</ul></div>
+        <div><h4 className="text-xs sm:text-sm font-semibold uppercase tracking-wider mb-5">Our Products</h4><ul className="space-y-2.5">{productCategories.map(category => <li key={category.id || category.slug}><Link to={`/products?category=${encodeURIComponent(category.slug)}`} className="text-xs sm:text-sm text-white hover:text-white/40 flex items-center gap-1.5"><ArrowRight className="w-3 h-3 text-brand-light" />{category.name}</Link></li>)}</ul></div>
       </div>
       <div className="border-t border-white/10 py-5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-center gap-3 text-[10px] sm:text-xs text-white text-center"><span>{settings?.copyright || `© ${year} ${settings?.siteName || 'Sugandhika'}. All rights reserved.`}</span></div></div>
