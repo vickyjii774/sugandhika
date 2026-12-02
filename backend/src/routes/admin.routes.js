@@ -17,6 +17,7 @@ import * as contact from '../controllers/contact.controller.js';
 import * as seo from '../controllers/seo.controller.js';
 import * as users from '../controllers/users.controller.js';
 import * as auditlog from '../controllers/auditlog.controller.js';
+import * as media from '../controllers/media.controller.js';
 
 const router = Router();
 
@@ -26,6 +27,12 @@ router.use(authenticate);
 const isSuperAdmin = requireRole('SUPER_ADMIN');
 const isAdmin = requireRole('SUPER_ADMIN', 'CONTENT_ADMIN');
 const isEditor = requireRole('SUPER_ADMIN', 'CONTENT_ADMIN', 'EDITOR');
+
+// ── Media Library ─────────────────────────────────────────────────────────────
+router.get('/media', isEditor, media.getMedia);
+router.post('/media', isAdmin, upload.single('image'), media.uploadMedia);
+router.patch('/media/:id', isAdmin, media.updateMedia);
+router.delete('/media/:id', isAdmin, media.deleteMedia);
 
 // ── Settings ──────────────────────────────────────────────────────────────────
 router.put('/settings', isSuperAdmin, settings.updateSettings);

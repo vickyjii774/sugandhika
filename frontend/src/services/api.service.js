@@ -180,3 +180,13 @@ export const featuresService = {
   delete: (id) => api.delete(`/admin/features/${id}`, getToken()),
   reorder: (data) => api.put('/admin/features/reorder', data, getToken()),
 };
+
+export const mediaService = {
+  getAll: (params = {}) => {
+    const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== undefined && value !== null && value !== '')).toString();
+    return api.get(`/admin/media${query ? `?${query}` : ''}`, getToken());
+  },
+  upload: (formData) => api.upload('/admin/media', formData, getToken()),
+  update: (id, data) => api.patch(`/admin/media/${id}`, data, getToken()),
+  delete: (id) => api.delete(`/admin/media/${id}`, getToken()),
+};

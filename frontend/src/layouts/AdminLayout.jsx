@@ -1,6 +1,6 @@
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { LayoutDashboard, Home, Package, Tag, Users, Image, HelpCircle, Navigation, Settings, LogOut, ChevronRight, Sparkles, Info, Star, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Home, Package, Tag, Users, Image, HelpCircle, Navigation, Settings, LogOut, Images, ChevronRight, Sparkles, Info, Star, Menu, X } from 'lucide-react';
 import { useState } from 'react';
 const navItems = [
   { to: '/admin', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -14,6 +14,7 @@ const navItems = [
   { to: '/admin/gallery', label: 'Gallery', icon: Image },
   { to: '/admin/faq', label: 'FAQs', icon: HelpCircle },
   { to: '/admin/navigation', label: 'Navigation', icon: Navigation },
+  { to: '/admin/media', label: 'Media Library', icon: Images },
   { to: '/admin/settings', label: 'Settings', icon: Settings },
 ];
 export default function AdminLayout() {
