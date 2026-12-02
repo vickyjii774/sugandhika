@@ -70,6 +70,8 @@ export default function HomePage() {
   const [gallery, setGallery] = useState([]);
   const [faqs, setFaqs] = useState([]);
   const [banners, setBanners] = useState([]);
+  const [activeBannerIndex, setActiveBannerIndex] = useState(0);
+  const activeBanner = banners[activeBannerIndex] || banners[0] || null;
   const [homeFeatures, setHomeFeatures] = useState(WHY_FEATURES);
   const [aboutContent, setAboutContent] = useState(null);
   const [sectionVisibility, setSectionVisibility] = useState({});
@@ -81,6 +83,17 @@ export default function HomePage() {
     gallery: true,
     faqs: true,
   });
+
+  useEffect(() => {
+    if (banners.length < 2) {
+      setActiveBannerIndex(0);
+      return undefined;
+    }
+    const intervalId = window.setInterval(() => {
+      setActiveBannerIndex((current) => (current + 1) % banners.length);
+    }, 5000);
+    return () => window.clearInterval(intervalId);
+  }, [banners.length]);
 
   useEffect(() => {
     homepageService.getAll().then((res) => {
@@ -140,17 +153,16 @@ export default function HomePage() {
     <div className="min-h-screen">
      
 {/* ── 1. HERO ───────────────────────────────────────────── */}
-<section className={`relative min-h-[58vh] sm:min-h-[75vh] md:min-h-screen flex items-center justify-center bg-gradient-to-br from-brand-dark via-brand to-brand-light overflow-hidden ${isSectionEnabled("hero") ? "" : "hidden"}`}>
-
-  {banners[0]?.imageUrl && (
+<section className={`relative min-h-[58vh] sm:min-h-[75vh] md:min-h-screen flex items-center justify-center bg-gradient-to-br from-brand-dark via-brand to-brand overflow-hidden ${isSectionEnabled("hero") ? "" : "hidden"}`}>
+  {activeBanner?.imageUrl && (
     <img
-      src={banners[0].imageUrl}
+      key={activeBanner.id || activeBannerIndex}
+      src={activeBanner.imageUrl}
       alt=""
-      className="absolute inset-0 w-full h-full object-contain sm:object-cover opacity-40"
+      className="absolute inset-0 w-full h-full object-cover opacity-40 transition-opacity duration-700"
     />
   )}
 
-  {/* Subtle pattern overlay */}
   <div
     className="absolute inset-0 opacity-10"
     style={{
@@ -159,61 +171,63 @@ export default function HomePage() {
     }}
   />
 
-  <div className="relative z-10 text-center text-white px-4 sm:px-6 max-w-4xl mx-auto py-8 sm:py-16 md:py-20">
-
-    {/* Badge */}
+  <div key={activeBanner?.id || activeBannerIndex} className="relative z-10 text-center text-white px-4 sm:px-6 max-w-4xl mx-auto py-8 sm:py-16 md:py-20 animate-[fadeIn_700ms_ease-in-out]">
     <div className="inline-flex items-center gap-1.5 sm:gap-2 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full px-3 sm:px-4 py-1.5 sm:py-2 mb-4 sm:mb-6">
       <Leaf className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-brand-gold" />
       <span className="text-[10px] sm:text-sm font-medium text-brand-gold">
-        {banners[0]?.subtitle || 'Natural Herbal Products'}
+        {activeBanner?.subtitle || 'Natural Herbal Products'}
       </span>
     </div>
 
-    {/* Main Heading */}
     <h1 className="text-3xl sm:text-5xl md:text-7xl font-extrabold leading-tight mb-4 sm:mb-6 drop-shadow-lg">
-      {banners[0]?.title || 'Pure Nature, Pure Sugandhika'}
+      {activeBanner?.title || 'Pure Nature, Pure Sugandhika'}
     </h1>
 
-    {/* Description */}
     <p className="text-sm sm:text-lg md:text-2xl text-white/80 max-w-2xl mx-auto mb-6 sm:mb-10 leading-relaxed">
-      {banners[0]?.description || "Discover premium herbal beauty and wellness products crafted from Nepal's finest botanical extracts and traditional wisdom."}
+      {activeBanner?.description || "Discover premium herbal beauty and wellness products crafted from Nepal's finest botanical extracts and traditional wisdom."}
     </p>
 
-    {/* Buttons */}
     <div className="flex flex-row gap-2 sm:gap-4 justify-center flex-wrap">
-
       <Link
-        to={banners[0]?.buttonUrl || '/products'}
+        to={activeBanner?.buttonUrl || '/products'}
         className="inline-flex items-center justify-center gap-1 sm:gap-2 px-3 sm:px-8 py-2.5 sm:py-4 bg-brand-gold text-brand-dark font-bold rounded-lg sm:rounded-xl hover:bg-yellow-400 transition-all shadow-xl text-xs sm:text-lg"
       >
-        {banners[0]?.buttonLabel || 'Explore Products'}
+        {activeBanner?.buttonLabel || 'Explore Products'}
         <ArrowRight className="w-3 h-3 sm:w-5 sm:h-5" />
       </Link>
 
       <Link
-        to={banners[0]?.secondButtonUrl || '/contact'}
+        to={activeBanner?.secondButtonUrl || '/contact'}
         className="inline-flex items-center justify-center gap-1 sm:gap-2 px-3 sm:px-8 py-2.5 sm:py-4 bg-white/10 border border-white/40 text-white font-bold rounded-lg sm:rounded-xl hover:bg-white/20 backdrop-blur-sm transition-all text-xs sm:text-lg"
       >
-        {banners[0]?.secondButtonLabel || 'Contact Us'}
+        {activeBanner?.secondButtonLabel || 'Contact Us'}
       </Link>
-
     </div>
+
+    {banners.length > 1 && (
+      <div className="mt-7 flex items-center justify-center gap-2" aria-label="Hero slides">
+        {banners.map((banner, index) => (
+          <button
+            key={banner.id || index}
+            type="button"
+            onClick={() => setActiveBannerIndex(index)}
+            aria-label={`Show banner ${index + 1}`}
+            aria-current={activeBannerIndex === index ? 'true' : undefined}
+            className={`h-2.5 rounded-full transition-all duration-300 ${activeBannerIndex === index ? 'w-8 bg-brand-gold' : 'w-2.5 bg-white/60 hover:bg-white'}`}
+          />
+        ))}
+      </div>
+    )}
   </div>
 
-  {/* Bottom Wave */}
   <div className="absolute bottom-0 left-0 right-0">
     <svg viewBox="0 0 1440 80" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full">
-      <path
-        d="M0 80L1440 80L1440 20C1200 70 240 -20 0 40L0 80Z"
-        fill="#F5F0E8"
-      />
+      <path d="M0 80L1440 80L1440 20C1200 70 240 -20 0 40L0 80Z" fill="#F5F0E8" />
     </svg>
   </div>
-
 </section>
 
 
-  
 {/* ── 2. BRAND INTRO ───────────────────────────────────── */}
 <section className={`bg-brand-cream py-8 sm:py-12 md:py-20 ${isSectionEnabled("brand-intro") ? "" : "hidden"}`}>
   <div className="max-w-6xl mx-auto px-3 sm:px-6 grid grid-cols-2 gap-3 sm:gap-8 md:gap-12 items-center">
@@ -419,21 +433,6 @@ export default function HomePage() {
   </div>
 </section>
 
-
-
-      {banners[1] && isSectionEnabled('promo-banner') && (
-        <section className="bg-brand-dark text-white py-14 sm:py-16">
-          <div className="max-w-6xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-            <div>
-              {banners[1].subtitle && <p className="text-brand-gold text-sm font-semibold uppercase tracking-widest mb-3">{banners[1].subtitle}</p>}
-              <h2 className="text-3xl sm:text-4xl font-bold mb-4">{banners[1].title}</h2>
-              {banners[1].description && <p className="text-white/75 leading-relaxed">{banners[1].description}</p>}
-              {banners[1].buttonLabel && <Link to={banners[1].buttonUrl || '/products'} className="inline-flex mt-6 px-6 py-3 rounded-lg bg-brand-gold text-brand-dark font-semibold">{banners[1].buttonLabel}</Link>}
-            </div>
-            {banners[1].imageUrl && <img src={banners[1].imageUrl} alt={banners[1].title} className="w-full max-h-72 object-cover rounded-2xl" />}
-          </div>
-        </section>
-      )}
 
 
 {/* ── 6. ABOUT PREVIEW ─────────────────────────────────── */}
