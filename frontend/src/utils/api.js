@@ -5,9 +5,12 @@ const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 const PUBLIC_CACHE_TTL_MS = 15_000;
 const publicCache = new Map();
 const inFlightPublicGets = new Map();
+let cacheGeneration = 0;
 
 function clearPublicCache() {
+  cacheGeneration += 1;
   publicCache.clear();
+  inFlightPublicGets.clear();
 }
 
 async function performRequest(method, endpoint, data = null, token = null) {
@@ -71,16 +74,23 @@ async function request(method, endpoint, data = null, token = null) {
       return inFlightPublicGets.get(url);
     }
 
+    const requestGeneration = cacheGeneration;
     const pending = performRequest(method, endpoint, data, token)
       .then((result) => {
-        publicCache.set(url, {
-          value: result,
-          expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS,
-        });
+        // Do not let a GET started before an admin save repopulate the cache
+        // with stale data after that save has invalidated it.
+        if (requestGeneration === cacheGeneration) {
+          publicCache.set(url, {
+            value: result,
+            expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS,
+          });
+        }
         return result;
       })
       .finally(() => {
-        inFlightPublicGets.delete(url);
+        if (inFlightPublicGets.get(url) === pending) {
+          inFlightPublicGets.delete(url);
+        }
       });
 
     inFlightPublicGets.set(url, pending);
