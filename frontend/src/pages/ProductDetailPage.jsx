@@ -7,6 +7,8 @@ import {
   Minus,
   Plus,
   Package,
+  X,
+  ZoomIn,
 } from 'lucide-react';
 
 import { productsService } from '../services/api.service.js';
@@ -32,6 +34,7 @@ export default function ProductDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [mainImage, setMainImage] = useState(0);
+  const [imageViewerOpen, setImageViewerOpen] = useState(false);
   const [qty, setQty] = useState(1);
   const [activeTab, setActiveTab] = useState('Description');
 
@@ -139,10 +142,11 @@ Total Price: ${totalPrice != null ? formatRs(totalPrice) : 'Please confirm price
     ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(whatsappText)}`
     : '';
 
-  const stockQuantity = Number(product.stockQuantity);
-  const isInStock =
-    product.availability === 'in_stock' || stockQuantity > 0;
-  const isPreOrder = product.availability === 'pre_order';
+  // Prisma exposes stockQty and enum values such as IN_STOCK / PREORDER.
+  const stockQuantity = Math.max(0, Number(product.stockQty ?? product.stockQuantity ?? 0) || 0);
+  const availability = String(product.availability || '').toLowerCase();
+  const isInStock = stockQuantity > 0 || availability === 'in_stock';
+  const isPreOrder = !isInStock && ['preorder', 'pre_order'].includes(availability);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -167,11 +171,21 @@ Total Price: ${totalPrice != null ? formatRs(totalPrice) : 'Please confirm price
           <div className="w-full max-w-[22rem] mx-auto space-y-3 lg:max-w-none">
             <div className="relative aspect-square bg-white rounded-2xl border border-gray-200 overflow-hidden">
               {images[mainImage]?.url ? (
-                <img
-                  src={images[mainImage].url}
-                  alt={images[mainImage].alt}
-                  className="w-full h-full object-cover"
-                />
+                <button
+                  type="button"
+                  onClick={() => setImageViewerOpen(true)}
+                  aria-label="Open product image"
+                  className="group relative block w-full h-full cursor-zoom-in"
+                >
+                  <img
+                    src={images[mainImage].url}
+                    alt={images[mainImage].alt}
+                    className="w-full h-full object-contain p-3 sm:p-5"
+                  />
+                  <span className="absolute bottom-4 right-4 inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-2 text-xs font-medium text-gray-700 shadow opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                    <ZoomIn className="h-4 w-4" /> View image
+                  </span>
+                </button>
               ) : (
                 <div className="w-full h-full flex items-center justify-center bg-brand-cream">
                   <Package className="w-24 h-24 text-brand/30" />
@@ -467,6 +481,62 @@ Total Price: ${totalPrice != null ? formatRs(totalPrice) : 'Please confirm price
           </div>
         )}
       </div>
+
+      {imageViewerOpen && images[mainImage]?.url && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 p-3 sm:p-8"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`${product.name} image viewer`}
+          onClick={() => setImageViewerOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setImageViewerOpen(false)}
+            aria-label="Close image viewer"
+            className="absolute right-4 top-4 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+          >
+            <X className="h-6 w-6" />
+          </button>
+          {images.length > 1 && (
+            <>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setMainImage((i) => (i - 1 + images.length) % images.length);
+                }}
+                aria-label="Previous image"
+                className="absolute left-3 sm:left-6 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+              >
+                <ChevronLeft className="h-6 w-6" />
+              </button>
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setMainImage((i) => (i + 1) % images.length);
+                }}
+                aria-label="Next image"
+                className="absolute right-3 sm:right-6 z-10 flex h-11 w-11 items-center justify-center rounded-full bg-white/15 text-white transition hover:bg-white/25"
+              >
+                <ChevronRight className="h-6 w-6" />
+              </button>
+            </>
+          )}
+          <img
+            src={images[mainImage].url}
+            alt={images[mainImage].alt}
+            onClick={(event) => event.stopPropagation()}
+            className="max-h-[88vh] max-w-[92vw] object-contain"
+          />
+          {images.length > 1 && (
+            <span className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/50 px-3 py-1.5 text-xs text-white">
+              {mainImage + 1} / {images.length}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }
