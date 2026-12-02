@@ -6,7 +6,7 @@ import {
   authService
 } from '../../services/api.service.js';
 import LoadingSpinner from '../../components/ui/LoadingSpinner.jsx';
-import ImageUpload from '../../components/ui/ImageUpload.jsx';
+import MediaPicker from '../../components/ui/MediaPicker.jsx';
 import useToast from '../../hooks/useToast.js';
 import { Save, LockKeyhole, Eye, EyeOff } from 'lucide-react';
 
@@ -16,8 +16,6 @@ export default function AdminSettings() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(null);
 
-  const [logoFile, setLogoFile] = useState(null);
-  const [faviconFile, setFaviconFile] = useState(null);
 
   const [general, setGeneral] = useState({
     siteName: '',
@@ -106,19 +104,7 @@ export default function AdminSettings() {
     setSaving('general');
 
     try {
-      await settingsService.update({ ...general, ...social, logo: branding.logoUrl || undefined, favicon: branding.faviconUrl || undefined });
-
-      if (logoFile) {
-        const fd = new FormData();
-        fd.append('image', logoFile);
-        await settingsService.uploadLogo(fd);
-      }
-
-      if (faviconFile) {
-        const fd = new FormData();
-        fd.append('image', faviconFile);
-        await settingsService.uploadFavicon(fd);
-      }
+      await settingsService.update({ ...general, ...social, logo: branding.logoUrl || null, favicon: branding.faviconUrl || null });
 
       window.dispatchEvent(new Event('sugandhika:settings-updated'));
       toast.success('Settings saved!');
@@ -317,14 +303,12 @@ export default function AdminSettings() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           <div>
             <label className={labelClass}>Logo</label>
-            <ImageUpload value={branding.logoUrl} onChange={setLogoFile} label="Upload Logo" />
-            <input type="url" value={branding.logoUrl} onChange={e => { setBranding(b => ({ ...b, logoUrl: e.target.value })); setLogoFile(null); }} placeholder="Or paste logo image URL" className={inputClass + ' mt-2'} />
+            <MediaPicker value={branding.logoUrl} onChange={(url) => setBranding(b => ({ ...b, logoUrl: url }))} label="Choose logo from library" />
           </div>
 
           <div>
             <label className={labelClass}>Favicon</label>
-            <ImageUpload value={branding.faviconUrl} onChange={setFaviconFile} label="Upload Favicon" accept="image/x-icon,image/png,image/ico" />
-            <input type="url" value={branding.faviconUrl} onChange={e => { setBranding(b => ({ ...b, faviconUrl: e.target.value })); setFaviconFile(null); }} placeholder="Or paste favicon image URL" className={inputClass + ' mt-2'} />
+            <MediaPicker value={branding.faviconUrl} onChange={(url) => setBranding(b => ({ ...b, faviconUrl: url }))} label="Choose favicon from library" />
           </div>
         </div>
 
