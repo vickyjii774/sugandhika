@@ -349,6 +349,25 @@ model ContactInformation {
   @@map("contact_information")
 }
 
+model MediaAsset {
+  id        String   @id @default(uuid())
+  url       String
+  publicId  String   @unique
+  filename  String
+  mimeType  String
+  size      BigInt
+  width     Int?
+  height    Int?
+  folder    String   @default("library")
+  altText   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([folder, createdAt])
+  @@index([filename])
+  @@map("media_assets")
+}
+
 // ─── AuditLog ────────────────────────────────────────────────────────────────
 
 model AuditLog {
