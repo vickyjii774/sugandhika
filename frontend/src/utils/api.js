@@ -1,6 +1,16 @@
 const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 
-async function request(method, endpoint, data = null, token = null) {
+// Public GET responses are cached briefly in this browser session. Admin and
+// authenticated requests are never cached. Mutations invalidate the public cache.
+const PUBLIC_CACHE_TTL_MS = 15_000;
+const publicCache = new Map();
+const inFlightPublicGets = new Map();
+
+function clearPublicCache() {
+  publicCache.clear();
+}
+
+async function performRequest(method, endpoint, data = null, token = null) {
   const headers = {};
 
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -37,6 +47,52 @@ async function request(method, endpoint, data = null, token = null) {
 
   if (!response.ok) {
     throw new Error(result?.message || `Request failed with status ${response.status}`);
+  }
+
+  return result;
+}
+
+async function request(method, endpoint, data = null, token = null) {
+  const isPublicGet =
+    method === 'GET' &&
+    !token &&
+    !endpoint.startsWith('/admin') &&
+    endpoint !== '/health';
+
+  if (isPublicGet) {
+    const url = `${API_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+    const cached = publicCache.get(url);
+
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.value;
+    }
+
+    if (inFlightPublicGets.has(url)) {
+      return inFlightPublicGets.get(url);
+    }
+
+    const pending = performRequest(method, endpoint, data, token)
+      .then((result) => {
+        publicCache.set(url, {
+          value: result,
+          expiresAt: Date.now() + PUBLIC_CACHE_TTL_MS,
+        });
+        return result;
+      })
+      .finally(() => {
+        inFlightPublicGets.delete(url);
+      });
+
+    inFlightPublicGets.set(url, pending);
+    return pending;
+  }
+
+  const result = await performRequest(method, endpoint, data, token);
+
+  // Clear only after a successful write, so failed admin edits do not disturb
+  // the currently cached public content.
+  if (method !== 'GET') {
+    clearPublicCache();
   }
 
   return result;
