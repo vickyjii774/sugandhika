@@ -4,6 +4,7 @@ import { galleryService } from '../../services/api.service.js';
 import Modal from '../../components/ui/Modal.jsx';
 import ConfirmDialog from '../../components/ui/ConfirmDialog.jsx';
 import ImageUpload from '../../components/ui/ImageUpload.jsx';
+import MediaPicker from '../../components/ui/MediaPicker.jsx';
 import LoadingSpinner from '../../components/ui/LoadingSpinner.jsx';
 import useToast from '../../hooks/useToast.js';
 
@@ -308,6 +309,7 @@ export default function AdminGallery() {
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">Cover Image</label>
             <ImageUpload preview={coverPreview} onFileSelect={(f, p) => { setCoverFile(f); setCoverPreview(p || ''); if (f) setCoverUrl(''); }} label="Upload cover" />
+            <div className="mt-3"><MediaPicker value={coverUrl} onChange={(url) => { setCoverUrl(url); setCoverPreview(url); setCoverFile(null); }} /></div>
             <input type="url" value={coverUrl} onChange={e => { setCoverUrl(e.target.value); setCoverPreview(e.target.value); setCoverFile(null); }} placeholder="Or paste cover image URL" className={inputClass + ' mt-3'} />
           </div>
           <div className="flex justify-end gap-3 pt-2">
