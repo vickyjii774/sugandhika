@@ -1,56 +1,40 @@
 import { config } from '../config/env.js';
 
-/**
- * 404 Not Found handler — call after all routes.
- */
-export const notFound = (req, res) => {
-  res.status(404).json({
-    success: false,
-    message: `Route ${req.method} ${req.originalUrl} not found.`,
-  });
+export const notFound = (_req, res) => {
+  res.status(404).json({ success: false, message: 'Resource not found.' });
 };
 
-/**
- * Global Express error handler.
- * Catches errors forwarded via next(error).
- */
 // eslint-disable-next-line no-unused-vars
 export const errorHandler = (err, req, res, next) => {
-  // Prisma known request errors
+  if (config.isDev) console.error('[ERROR]', err);
+
   if (err.code === 'P2002') {
-    const field = err.meta?.target?.join(', ') || 'field';
-    return res.status(409).json({
-      success: false,
-      message: `A record with this ${field} already exists.`,
-    });
+    return res.status(409).json({ success: false, message: 'A record with these details already exists.' });
   }
-
   if (err.code === 'P2025') {
-    return res.status(404).json({
-      success: false,
-      message: 'Record not found.',
-    });
+    return res.status(404).json({ success: false, message: 'Record not found.' });
+  }
+  if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {
+    return res.status(401).json({ success: false, message: 'Authentication token is invalid or expired.' });
+  }
+  if (err.type === 'entity.too.large') {
+    return res.status(413).json({ success: false, message: 'Request payload is too large.' });
+  }
+  if (err.name === 'MulterError' && err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ success: false, message: 'Uploaded file is too large.' });
   }
 
-  // JWT errors
-  if (err.name === 'JsonWebTokenError') {
-    return res.status(401).json({ success: false, message: 'Invalid token.' });
-  }
-  if (err.name === 'TokenExpiredError') {
-    return res.status(401).json({ success: false, message: 'Token has expired.' });
-  }
-
-  const statusCode = err.statusCode || err.status || 500;
-  const message = err.message || 'Internal server error';
-
-  if (config.isDev) {
-    console.error('[ERROR]', err);
-  }
+  const statusCode = Number.isInteger(err.statusCode || err.status)
+    ? (err.statusCode || err.status)
+    : 500;
+  const safeClientError = statusCode >= 400 && statusCode < 500;
+  const message = config.isDev
+    ? (err.message || 'Internal server error')
+    : (safeClientError ? (err.message || 'Request could not be processed.') : 'Internal server error.');
 
   return res.status(statusCode).json({
     success: false,
     message,
-    ...(config.isDev && { stack: err.stack }),
+    ...(config.isDev ? { stack: err.stack } : {}),
   });
 };
-

@@ -3,6 +3,7 @@ import crypto from 'crypto';
 import prisma from '../config/database.js';
 import { genToken } from '../utils/jwt.js';
 import { sendSuccess, sendError } from '../utils/response.js';
+import { config } from '../config/env.js';
 
 /** POST /api/auth/login */
 export const login = async (req, res, next) => {
@@ -90,8 +91,8 @@ export const changePassword = async (req, res, next) => {
     if (!currentPassword || !newPassword) {
       return sendError(res, 'Current and new passwords are required', 400);
     }
-    if (newPassword.length < 8) {
-      return sendError(res, 'New password must be at least 8 characters', 400);
+    if (newPassword.length < 12) {
+      return sendError(res, 'New password must be at least 12 characters', 400);
     }
 
     const user = await prisma.user.findUnique({ where: { id: req.user.id } });
@@ -122,6 +123,10 @@ export const changePassword = async (req, res, next) => {
 /** POST /api/auth/forgot-password */
 export const forgotPassword = async (req, res, next) => {
   try {
+    // Do not create reset tokens until a real email-delivery provider is configured.
+    if (config.isProd) {
+      return sendError(res, 'Password reset is temporarily unavailable. Please contact support.', 503);
+    }
     const { email } = req.body;
     if (!email) {
       return sendError(res, 'Email is required', 400);
@@ -142,8 +147,7 @@ export const forgotPassword = async (req, res, next) => {
       data: { resetToken, resetTokenExpiry },
     });
 
-    // In production, send email here with the reset token
-    console.log(`[RESET TOKEN for ${email}]: ${resetToken}`);
+    // Development-only token delivery must be handled out-of-band; never log secrets.
 
     return sendSuccess(res, null, 'If this email exists, a reset link has been sent.');
   } catch (err) {
