@@ -91,8 +91,8 @@ export const changePassword = async (req, res, next) => {
     if (!currentPassword || !newPassword) {
       return sendError(res, 'Current and new passwords are required', 400);
     }
-    if (newPassword.length < 8) {
-      return sendError(res, 'New password must be at least 8 characters', 400);
+    if (newPassword.length < 12) {
+      return sendError(res, 'New password must be at least 12 characters', 400);
     }
 
     const user = await prisma.user.findUnique({ where: { id: req.user.id } });
