@@ -8,30 +8,37 @@ import { errorHandler, notFound } from './middleware/error.middleware.js';
 
 const app = express();
 
-// Render runs Express behind one trusted reverse proxy. Use the forwarded client IP
-// so express-rate-limit does not count every visitor as the same proxy address.
+// Render runs behind one trusted reverse proxy. Revisit this value if the
+// deployment topology changes; do not trust arbitrary forwarded headers.
 app.set('trust proxy', 1);
 
-app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+app.disable('x-powered-by');
+app.use(helmet({
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+  hsts: config.isProd ? { maxAge: 31536000, includeSubDomains: true } : false,
+}));
 
-const allowedOrigins = (config.cors?.origin || 'http://localhost:3000,http://localhost:3001')
+const allowedOrigins = config.cors.origin
   .split(',')
   .map((origin) => origin.trim())
   .filter(Boolean);
 
 app.use(cors({
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) callback(null, true);
-    else callback(new Error(`CORS blocked: ${origin}`));
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error('Origin is not allowed by CORS.'));
   },
   credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  maxAge: 600,
 }));
 
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+app.use(express.json({ limit: '1mb', strict: true }));
+app.use(express.urlencoded({ extended: false, limit: '100kb', parameterLimit: 100 }));
 
 if (config.nodeEnv !== 'test') {
-  app.use(morgan(config.nodeEnv === 'production' ? 'combined' : 'dev'));
+  app.use(morgan(config.isProd ? 'combined' : 'dev'));
 }
 
 app.use('/api', routes);
