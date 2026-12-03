@@ -6,17 +6,12 @@ import adminRoutes from './admin.routes.js';
 
 const router = Router();
 
-// ── Health Check ──────────────────────────────────────────────────────────────
+// Minimal liveness response; never disclose deployment environment or secrets.
 router.get('/health', (_req, res) => {
-  res.json({
-    success: true,
-    message: 'Sugandhika API is running',
-    timestamp: new Date().toISOString(),
-    environment: process.env.NODE_ENV || 'development',
-  });
+  res.set('Cache-Control', 'no-store');
+  res.json({ success: true, message: 'Sugandhika API is running' });
 });
 
-// ── Mount Routes ──────────────────────────────────────────────────────────────
 router.use('/auth', authRoutes);
 router.use('/', generalLimiter, publicRoutes);
 router.use('/admin', generalLimiter, adminRoutes);
