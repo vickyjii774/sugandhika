@@ -63,18 +63,62 @@ const WHY_FEATURES = [
 
 const FEATURE_ICON_MAP = { Leaf, Shield, Heart, Star, Award, Sparkles, Sprout, ShieldCheck, Mountain };
 
+const HOMEPAGE_CACHE_KEY = 'sugandhika_public_homepage_v1';
+
+function readCachedHomepage() {
+  try {
+    if (typeof window === 'undefined') return null;
+    const cached = window.localStorage.getItem(HOMEPAGE_CACHE_KEY);
+    if (!cached) return null;
+
+    const parsed = JSON.parse(cached);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCachedHomepage(data) {
+  try {
+    if (typeof window === 'undefined') return;
+    window.localStorage.setItem(HOMEPAGE_CACHE_KEY, JSON.stringify({
+      banners: Array.isArray(data?.banners) ? data.banners : [],
+      sections: Array.isArray(data?.sections) ? data.sections : [],
+      features: Array.isArray(data?.features) ? data.features : [],
+      savedAt: Date.now(),
+    }));
+  } catch {
+    // Storage can be unavailable or full; the live API response still works.
+  }
+}
+
+const cachedHomepage = readCachedHomepage();
+
 export default function HomePage() {
   const [products, setProducts] = useState([]);
   const [categories, setCategories] = useState([]);
   const [team, setTeam] = useState([]);
   const [gallery, setGallery] = useState([]);
   const [faqs, setFaqs] = useState([]);
-  const [banners, setBanners] = useState([]);
+  // Render the last known public banner immediately, then refresh it from the API.
+  // This prevents returning visitors from seeing the coded fallback while Render wakes.
+  const [banners, setBanners] = useState(() => cachedHomepage?.banners || []);
   const [activeBannerIndex, setActiveBannerIndex] = useState(0);
   const activeBanner = banners[activeBannerIndex] || banners[0] || null;
-  const [homeFeatures, setHomeFeatures] = useState(WHY_FEATURES);
+  const [homeFeatures, setHomeFeatures] = useState(() => (
+    Array.isArray(cachedHomepage?.features) && cachedHomepage.features.length
+      ? cachedHomepage.features.map((item) => ({
+          icon: FEATURE_ICON_MAP[item.icon] || Leaf,
+          title: item.title,
+          desc: item.description,
+          imageUrl: item.imageUrl,
+        }))
+      : WHY_FEATURES
+  ));
   const [aboutContent, setAboutContent] = useState(null);
-  const [sectionVisibility, setSectionVisibility] = useState({});
+  const [sectionVisibility, setSectionVisibility] = useState(() => (
+    Object.fromEntries((cachedHomepage?.sections || []).map((section) => [section.sectionKey, section.isEnabled]))
+  ));
   const isSectionEnabled = (key) => sectionVisibility[key] !== false;
   const [loading, setLoading] = useState({
     products: true,
@@ -98,23 +142,36 @@ export default function HomePage() {
   useEffect(() => {
     homepageService.getAll().then((res) => {
       const data = res?.data || {};
-      setBanners(Array.isArray(data.banners) ? data.banners : []);
+      const nextBanners = Array.isArray(data.banners) ? data.banners : [];
+      const nextSections = Array.isArray(data.sections) ? data.sections : [];
+      const nextFeatures = Array.isArray(data.features) ? data.features : [];
+
+      setBanners(nextBanners);
       setSectionVisibility(
-        Object.fromEntries((data.sections || []).map((section) => [section.sectionKey, section.isEnabled]))
+        Object.fromEntries(nextSections.map((section) => [section.sectionKey, section.isEnabled]))
       );
 
       // The homepage endpoint already includes active features, so reuse that
       // response instead of making a second request for the same page content.
-      if (Array.isArray(data.features) && data.features.length) {
-        setHomeFeatures(data.features.map((item) => ({
+      if (nextFeatures.length) {
+        setHomeFeatures(nextFeatures.map((item) => ({
           icon: FEATURE_ICON_MAP[item.icon] || Leaf,
           title: item.title,
           desc: item.description,
           imageUrl: item.imageUrl,
         })));
       }
+
+      // Persist only public homepage content. The next visit can render it
+      // instantly while this request refreshes the cache in the background.
+      writeCachedHomepage({
+        banners: nextBanners,
+        sections: nextSections,
+        features: nextFeatures,
+      });
     }).catch(() => {
-      setBanners([]);
+      // Keep the cached banner if the API is temporarily unavailable.
+      if (!cachedHomepage?.banners?.length) setBanners([]);
     });
     aboutService.get().then((res) => setAboutContent(res?.data?.content || res?.data || {})).catch(() => {});
 
@@ -159,6 +216,9 @@ export default function HomePage() {
       key={activeBanner.id || activeBannerIndex}
       src={activeBanner.imageUrl}
       alt=""
+      loading="eager"
+      fetchPriority="high"
+      decoding="async"
       className="absolute inset-0 w-full h-full object-cover opacity-40 transition-opacity duration-700"
     />
   )}
